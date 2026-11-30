@@ -28,7 +28,7 @@
 /* USER CODE BEGIN Includes */
 #include <string.h>
 #include <stdio.h>
-#include"usart.h"
+#include "bsp_pwm.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -130,7 +130,9 @@ uint32_t led_tick =0; //闪烁计时器
   MX_USB_DEVICE_Init();
   MX_TIM3_Init();
   MX_USART1_UART_Init();
+
   /* USER CODE BEGIN 2 */
+BSP_PWM_Init(); // 初始化PWM（必须在 MX_TIM3_Init() 之后）
 const char*project_name = "ec-round2-<260211223>";
 printf("Project Name: %s,SYSCLK: %luHZ,Reset Cause: %s\n", project_name, HAL_RCC_GetSysClockFreq(), Get_Reset_Cause());
 
@@ -168,6 +170,8 @@ __HAL_RCC_CLEAR_RESET_FLAGS();//清除复位标志
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    BSP_PWM_SetAngle(2, -450); //设置通道2舵机角度为90.0度
+    BSP_PWM_SetAngle(3, 900); //设置通道3舵机角度为90.0度
   }
   /* USER CODE END 3 */
 }
