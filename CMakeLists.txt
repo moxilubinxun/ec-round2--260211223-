@@ -33,7 +33,8 @@ enable_language(C ASM)
 
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME}
-    bsp/bsp_pwm/bsp_pwm.c)
+    bsp/bsp_pwm/bsp_pwm.c
+    application/app_task2/app_t2.c)
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
@@ -52,6 +53,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
     ${CMAKE_CURRENT_SOURCE_DIR}/bsp/bsp_pwm
+    ${CMAKE_CURRENT_SOURCE_DIR}/application/app_task2
 )
 
 # Add project symbols (macros)

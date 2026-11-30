@@ -170,8 +170,8 @@ __HAL_RCC_CLEAR_RESET_FLAGS();//清除复位标志
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    BSP_PWM_SetAngle(2, -450); //设置通道2舵机角度为90.0度
-    BSP_PWM_SetAngle(3, 900); //设置通道3舵机角度为90.0度
+    BSP_PWM_SetJointAngle(SERVO_SHOULDER, -450); //肩 -45.0度
+    BSP_PWM_SetJointAngle(SERVO_ELBOW, 900);     //肘 90.0度
   }
   /* USER CODE END 3 */
 }

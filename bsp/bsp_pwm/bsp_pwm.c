@@ -2,6 +2,18 @@
 #include <stdint.h>
 
 //舵机PWM使用TIM3：CH1~CH4 对应 PA6/PA7/PB0/PB1
+
+/* 关节 -> 物理通道接线表（按实际接线修改！）
+ * 下标 = servo_joint_t（0=底座，1=肩，2=肘，3=爪）
+ * 值   = 物理通道号（1=PA6，2=PA7，3=PB0，4=PB1）
+ */
+static const uint8_t servo_joint_channel[SERVO_JOINT_COUNT] = {
+    [SERVO_BASE]     = 1, //底座 -> PA6 (TIM3_CH1)
+    [SERVO_SHOULDER] = 2, //肩   -> PA7 (TIM3_CH2)
+    [SERVO_ELBOW]    = 3, //肘   -> PB0 (TIM3_CH3)
+    [SERVO_CLAW]     = 4, //爪   -> PB1 (TIM3_CH4)
+};
+
 //参数
 typedef struct
 {
@@ -12,16 +24,16 @@ typedef struct
     int8_t  direction;       //方向，1正向，-1反向
 } PWM_Calibration_t;
 
-//四路舵机参数
-static PWM_Calibration_t pwm_calibrations[4] = {
+//四路舵机参数（下标 = servo_joint_t）
+static PWM_Calibration_t pwm_calibrations[SERVO_JOINT_COUNT] = {
 
-    {-1800, 1800,  500, 2500,  1}, //通道1，底座
-    { -900,  900,  500, 2500,  1}, //通道2，肩
-    { -900,  900,  500, 2500,  1}, //通道3，肘
-    { -450,  450, 1000, 2000,  1}  //通道4，爪
+    {-1800, 1800,  500, 2500,  1}, //底座
+    { -900,  900,  500, 2500,  1}, //肩
+    { -900,  900,  500, 2500,  1}, //肘
+    { -450,  450, 1000, 2000,  1}  //爪
 };
 
-//通道号(1-4)映射到TIM通道
+//物理通道号(1-4)映射到TIM通道
 static uint32_t pwm_tim_channel(uint8_t ch)
 {
     switch (ch)
@@ -33,6 +45,7 @@ static uint32_t pwm_tim_channel(uint8_t ch)
         default: return 0U;
     }
 }
+
 void BSP_PWM_Init(void)
 {//启动PWM
     HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
@@ -46,7 +59,7 @@ void BSP_PWM_Init(void)
     __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_4, 1500);
 }
 
-void SetPUlse(uint8_t ch, uint16_t pulse_us)
+void BSP_PWM_SetPulse(uint8_t ch, uint16_t pulse_us)
 {
     if (ch < 1 || ch > 4) return; //通道号错误
 
@@ -57,10 +70,10 @@ void SetPUlse(uint8_t ch, uint16_t pulse_us)
     __HAL_TIM_SET_COMPARE(&htim3, pwm_tim_channel(ch), pulse_us);
 }
 
-void BSP_PWM_SetAngle(uint8_t ch, int16_t angle_01deg)
+void BSP_PWM_SetJointAngle(servo_joint_t joint, int16_t angle_01deg)
 {
-    if (ch < 1 || ch > 4) return; //通道号错误
-    const PWM_Calibration_t *cal = &pwm_calibrations[ch - 1]; //获取通道参数
+    if ((unsigned)joint >= SERVO_JOINT_COUNT) return; //关节号错误
+    const PWM_Calibration_t *cal = &pwm_calibrations[joint];
     //角度限制
     if (angle_01deg < cal->min_angle_01deg) angle_01deg = cal->min_angle_01deg;
     if (angle_01deg > cal->max_angle_01deg) angle_01deg = cal->max_angle_01deg;
@@ -78,5 +91,5 @@ void BSP_PWM_SetAngle(uint8_t ch, int16_t angle_01deg)
         pulse = cal->max_pulse_us - (int32_t)(angle_01deg - cal->min_angle_01deg) * pulse_span / angle_span;
     }
 
-    SetPUlse(ch, (uint16_t)pulse);
+    BSP_PWM_SetPulse(servo_joint_channel[joint], (uint16_t)pulse);
 }
