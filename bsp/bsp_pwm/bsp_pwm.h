@@ -23,6 +23,9 @@ typedef enum
     SERVO_JOINT_COUNT
 } servo_joint_t;
 
+//各关节零点角度（0.1度）：上电和回零都以这张表为准
+extern const int16_t servo_zero_angle[SERVO_JOINT_COUNT];
+
 //初始四路舵机
 void BSP_PWM_Init(void);
 

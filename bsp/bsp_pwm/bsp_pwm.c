@@ -24,13 +24,23 @@ typedef struct
     int8_t  direction;       //方向，1正向，-1反向
 } PWM_Calibration_t;
 
+
+
 //四路舵机参数（下标 = servo_joint_t）
 static PWM_Calibration_t pwm_calibrations[SERVO_JOINT_COUNT] = {
 
     {-1800, 1800,  500, 2500,  1}, //底座
-    { -900,  900,  500, 2500,  1}, //肩
-    { -900,  900,  500, 2500,  1}, //肘
-    { -450,  450, 1000, 2000,  1}  //爪
+    { 0,  1800,  500, 2500,  1}, //肩
+    { 0,  1800,  500, 2500,  1}, //肘
+    { 0,  900, 1000, 2000,  1}  //爪
+};
+
+//各关节零点角度（0.1度）：上电、回零、T2初始位置都引用这张表
+const int16_t servo_zero_angle[SERVO_JOINT_COUNT] = {
+    [SERVO_BASE]     = 900,
+    [SERVO_SHOULDER] = 1400,
+    [SERVO_ELBOW]    = 1200,
+    [SERVO_CLAW]     = 300,
 };
 
 //物理通道号(1-4)映射到TIM通道
@@ -47,16 +57,16 @@ static uint32_t pwm_tim_channel(uint8_t ch)
 }
 
 void BSP_PWM_Init(void)
-{//启动PWM
+{//启动PWM，并直接输出各关节零点
     HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
     HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_2);
     HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_3);
     HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_4);
-//上电默认中值
-    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, 1500);
-    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_2, 1500);
-    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, 1500);
-    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_4, 1500);
+
+    for (uint8_t i = 0; i < SERVO_JOINT_COUNT; i++)
+    {
+        BSP_PWM_SetJointAngle((servo_joint_t)i, servo_zero_angle[i]);
+    }
 }
 
 void BSP_PWM_SetPulse(uint8_t ch, uint16_t pulse_us)
@@ -74,6 +84,9 @@ void BSP_PWM_SetJointAngle(servo_joint_t joint, int16_t angle_01deg)
 {
     if ((unsigned)joint >= SERVO_JOINT_COUNT) return; //关节号错误
     const PWM_Calibration_t *cal = &pwm_calibrations[joint];
+
+
+
     //角度限制
     if (angle_01deg < cal->min_angle_01deg) angle_01deg = cal->min_angle_01deg;
     if (angle_01deg > cal->max_angle_01deg) angle_01deg = cal->max_angle_01deg;

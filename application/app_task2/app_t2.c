@@ -9,7 +9,7 @@ static int16_t current_angle[4];//当前角度
 static uint16_t total_time_ms;//总时间
 static uint16_t current_time_ms;//已用时间
 static uint8_t current_profile;//曲线类型，1梯形，2S形
-static uint8_t t2_status = 0;//状态位，T2_STATEUS_MOVING/T2_STATEUS_HOMING
+
 static bool is_moving = false;//是否运动中
 
 //S形曲线参数,5次多项式
@@ -37,19 +37,18 @@ static float TrapezoidalCurve(float t) {
 }
 
 void T2_Init(void){
-    t2_status = 0;
+
     is_moving = false;
-    for (uint8_t i = 0; i < 4; i++) {
-        start_angle[i] = 0;
-        target_angle[i] = 0;
-        current_angle[i] = 0;
+    for (uint8_t i = 0; i < SERVO_JOINT_COUNT; i++) {
+        current_angle[i] = servo_zero_angle[i]; //各关节初始角 = 零点
+        start_angle[i]   = servo_zero_angle[i];
+        target_angle[i]  = servo_zero_angle[i];
     }
 }
 
 void T2_goHome(void){
-    t2_status |= T2_STATEUS_HOMING;//设置回零状态
-    int16_t home_angle[4] = {0, 0, 0, 0};
-    T2_Settarget(home_angle, 2000, 2); //回零
+
+    T2_Settarget(servo_zero_angle, 2000, 2); //回零（与上电零点同源）
 }
 
 void T2_Settarget(const int16_t target[4], uint16_t duration_ms, uint8_t profile_type){
@@ -74,8 +73,7 @@ void T2_Settarget(const int16_t target[4], uint16_t duration_ms, uint8_t profile
     current_time_ms = 0;//重置已用时间
     current_profile = profile_type;//保存曲线类型 1梯形，2S形
     is_moving = true;
-    t2_status |= T2_STATEUS_MOVING;//设置运动状态
-    t2_status &= ~T2_STATEUS_HOMING;//清除回零状态
+
 }
 
 void T2_Update_5ms(void){
@@ -87,7 +85,7 @@ void T2_Update_5ms(void){
     if (current_time_ms >= total_time_ms) {
         current_time_ms = total_time_ms;
         is_moving = false;
-        t2_status &= ~T2_STATEUS_MOVING; //清除运动状态
+
     }
 
     //时间t归一化到0~1
@@ -107,9 +105,7 @@ void T2_Update_5ms(void){
     }
 }
 
-uint8_t T2_GetState(void){
-    return t2_status;
-}
+
 
 bool T2_IsMoving(void){
     return is_moving;
