@@ -47,7 +47,7 @@ MCU STM32F401CCU6
 | SWD | PA13/PA14 | SYS | 接 ST-Link（不接 3V3） |
 
 ## 4. AI 使用记录
-见 [AI.MD](AI.MD)
+见 [AI.md](AI.md)
 ## 5. 采购与成本
 见[COST.MD](COST.MD)
 ## 6. 插补算法 
