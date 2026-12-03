@@ -57,7 +57,7 @@ void T2_Settarget(const int16_t target[4], uint16_t duration_ms, uint8_t profile
         start_angle[i] = current_angle[i];//记录当前角度为起始角度
         target_angle[i] = target[i];//保存目标角度
 
-        //找到时间最长的
+        //找出最大角度差（用于估算总时间）
         int16_t delta = abs(target_angle[i] - start_angle[i]);
         if (delta > max_delta) {
             max_delta = delta;
@@ -65,7 +65,7 @@ void T2_Settarget(const int16_t target[4], uint16_t duration_ms, uint8_t profile
     }
     //计算总时间
     if (duration_ms == 0) {
-        total_time_ms = max_delta * 10; //每度10ms
+        total_time_ms = max_delta * 10; //每0.1度10ms（即每度100ms）
         if (total_time_ms < 20) total_time_ms = 20; //最小20ms
     } else {
         total_time_ms = duration_ms;//指定时间
