@@ -29,6 +29,8 @@
 #include <string.h>
 #include <stdio.h>
 #include "bsp_pwm.h"
+#include "app_t2.h"
+#include "app_t3.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -130,14 +132,24 @@ uint32_t led_tick =0; //闪烁计时器
   MX_USB_DEVICE_Init();
   MX_TIM3_Init();
   MX_USART1_UART_Init();
-
   /* USER CODE BEGIN 2 */
 BSP_PWM_Init(); // 初始化PWM（必须在 MX_TIM3_Init() 之后）
+T2_Init(); // 初始化任务2（必须在 BSP_PWM_Init() 之后）
+T3_init(); // 初始化任务3（必须在 T2_Init() 之后）
+T3_set_gohome(); // 回零（必须在 T3_Init() 之后）
 const char*project_name = "ec-round2-<260211223>";
 printf("Project Name: %s,SYSCLK: %luHZ,Reset Cause: %s\n", project_name, HAL_RCC_GetSysClockFreq(), Get_Reset_Cause());
 
 __HAL_RCC_CLEAR_RESET_FLAGS();//清除复位标志 
 
+printf("System initialized successfully.& GoHome Start\n");
+
+uint8_t step = 0;//状态机步骤
+int16_t target_angle[4];//目标角度
+uint8_t last_t3_status = 0;//上一次状态
+uint32_t t3_tick = 0;//5ms调度计时
+bool start_flag = false; //开始标志
+bool stop_flag = false; //停止标志
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -170,8 +182,85 @@ __HAL_RCC_CLEAR_RESET_FLAGS();//清除复位标志
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    BSP_PWM_SetJointAngle(SERVO_SHOULDER, -450); //肩 -45.0度
-    BSP_PWM_SetJointAngle(SERVO_ELBOW, 900);     //肘 90.0度
+    
+    if (HAL_GetTick() - t3_tick >= 5) //严格按5ms节拍推进插补和状态机
+    {
+      t3_tick = HAL_GetTick();
+
+    T3_update_5ms(); //每5ms调用一次插补更新函数,判断状态
+
+    uint8_t t3_status = T3_get_status();
+    if(t3_status != last_t3_status) //状态变化时打印
+    {
+      printf("T3 Status Changed: 0x%02X\n", t3_status);
+      if(t3_status & bit2_FAULT) //如果进入故障状态
+      {
+        printf("Fault Detected! Please check the system.\n");
+      }
+      else if(t3_status & bit1_HOMING) //如果进入回零状态
+      {
+        printf("Homing in progress...\n");
+      }
+      else if(t3_status & bit3_MOVING) //如果进入运动状态
+      {
+        printf("Movement in progress...\n");
+      }
+      else //如果没有任何状态位被设置
+      {
+        printf("System is idle.\n");
+      }
+      last_t3_status = t3_status;
+    }
+    if(!start_flag && !(T3_get_status() & bit1_HOMING) && !(T3_get_status() & bit3_MOVING)){
+      if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1) == GPIO_PIN_RESET){ //PA1按下
+        HAL_Delay(20); //消抖
+        if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1) == GPIO_PIN_RESET)
+        {
+          start_flag = true;
+          stop_flag = false;
+          step = 0; //重置状态机
+          printf("Start button pressed. Starting T3 operation.\n");
+        }
+      }
+    }
+    if(start_flag && !stop_flag){
+      if (!T2_IsMoving()){
+      if(step == 0){
+        if(!(T3_get_status() & bit1_HOMING)){
+          printf("GoHome completed. Starting 1t.\n");
+
+          target_angle[0] = 0; target_angle[1] = 800; target_angle[2] = 900; target_angle[3] = 0;
+          T3_set_target(target_angle, 2000, 2); //2秒，S形曲线
+          step = 1;
+          
+        }
+      }else if (step == 1){
+        printf("1t completed. Starting 2t.\n");
+        target_angle[0] = 0; target_angle[1] = 9000; target_angle[2] = 1200; target_angle[3] = 900;
+        T3_set_target(target_angle, 2000, 2); //2秒，S形曲线
+        step = 2;
+          
+      }else if (step == 2){
+        if(T3_get_status() & bit2_FAULT){
+        printf("2t completed. Starting 3t.\n");
+        //清除故障状态
+        T3_clear_fault();
+        //设置回零状态
+        T3_set_gohome();
+        step = 3;
+      }
+     }else if (step == 3){
+        if(!(T3_get_status() & bit1_HOMING)){
+
+          step =0;
+          start_flag = false;
+          stop_flag = true;
+          printf("3t completed.\n");
+      }
+    }
+   }
+  }
+    } // 5ms节拍结束
   }
   /* USER CODE END 3 */
 }

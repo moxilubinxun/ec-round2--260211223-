@@ -37,7 +37,7 @@ static PWM_Calibration_t pwm_calibrations[SERVO_JOINT_COUNT] = {
 
 //各关节零点角度（0.1度）：上电、回零、T2初始位置都引用这张表
 const int16_t servo_zero_angle[SERVO_JOINT_COUNT] = {
-    [SERVO_BASE]     = 900,
+    [SERVO_BASE]     = 0,   //1500us：连续旋转舵机的停止点
     [SERVO_SHOULDER] = 1400,
     [SERVO_ELBOW]    = 1200,
     [SERVO_CLAW]     = 300,
