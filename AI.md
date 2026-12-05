@@ -36,7 +36,9 @@ const int16_t servo_zero_angle[SERVO_JOINT_COUNT] = {
 };
 ```
 
-
+i2c初始化读入，写入的书写\
+mpu6050的驱动书写，并进行部分改动\
+t4任务的相关书写
 
  ## 3. 文件的链接
  新写完的app_xx,bsp_xx 将其引入[CMakeLists.txt](CMakeLists.txt)

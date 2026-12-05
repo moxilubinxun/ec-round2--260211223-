@@ -34,8 +34,11 @@ enable_language(C ASM)
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME}
     bsp/bsp_pwm/bsp_pwm.c
+    bsp/bsp_i2c/bsp_i2c.c
     application/app_task2/app_t2.c
-    application/app_t3/app_t3.c)
+    application/app_t3/app_t3.c
+    application/app_t4/app_t4.c
+    cmponen/mpu6050_driver.c)
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
@@ -54,8 +57,11 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
     ${CMAKE_CURRENT_SOURCE_DIR}/bsp/bsp_pwm
+    ${CMAKE_CURRENT_SOURCE_DIR}/bsp/bsp_i2c
     ${CMAKE_CURRENT_SOURCE_DIR}/application/app_task2
     ${CMAKE_CURRENT_SOURCE_DIR}/application/app_t3
+    ${CMAKE_CURRENT_SOURCE_DIR}/application/app_t4
+    ${CMAKE_CURRENT_SOURCE_DIR}/cmponen
 )
 
 # Add project symbols (macros)
@@ -69,6 +75,7 @@ list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 # Add linked libraries
 target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
+    m
 
     # Add user defined libraries
 )

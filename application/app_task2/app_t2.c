@@ -110,3 +110,11 @@ void T2_Update_5ms(void){
 bool T2_IsMoving(void){
     return is_moving;
 }
+
+int16_t T2_GetTarget(uint8_t joint){
+    return (joint < SERVO_JOINT_COUNT) ? target_angle[joint] : 0;
+}
+
+int16_t T2_GetAngle(uint8_t joint){
+    return (joint < SERVO_JOINT_COUNT) ? current_angle[joint] : 0;
+}

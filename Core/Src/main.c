@@ -31,6 +31,7 @@
 #include "bsp_pwm.h"
 #include "app_t2.h"
 #include "app_t3.h"
+#include "app_t4.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -137,6 +138,10 @@ BSP_PWM_Init(); // 初始化PWM（必须在 MX_TIM3_Init() 之后）
 T2_Init(); // 初始化任务2（必须在 BSP_PWM_Init() 之后）
 T3_init(); // 初始化任务3（必须在 T2_Init() 之后）
 T3_set_gohome(); // 回零（必须在 T3_Init() 之后）
+T4_Init();
+HAL_Delay(1000);      /* ← 等舵机从 0 走到 120 停稳 */
+T4_SetZero();
+
 const char*project_name = "ec-round2-<260211223>";
 printf("Project Name: %s,SYSCLK: %luHZ,Reset Cause: %s\n", project_name, HAL_RCC_GetSysClockFreq(), Get_Reset_Cause());
 
@@ -187,8 +192,10 @@ bool stop_flag = false; //停止标志
     {
       t3_tick = HAL_GetTick();
 
-    T3_update_5ms(); //每5ms调用一次插补更新函数,判断状态
-
+   if (!T4_IsSafe()) {
+          T3_update_5ms();
+      }
+    T4_Update_5ms();
     uint8_t t3_status = T3_get_status();
     if(t3_status != last_t3_status) //状态变化时打印
     {
@@ -230,7 +237,8 @@ bool stop_flag = false; //停止标志
           printf("GoHome completed. Starting 1t.\n");
 
           target_angle[0] = 0; target_angle[1] = 800; target_angle[2] = 900; target_angle[3] = 0;
-          T3_set_target(target_angle, 2000, 2); //2秒，S形曲线
+          T3_set_target(target_angle, 2000, 2);//2秒，S形曲线
+          printf("T3 Status: 0x%02X, pitch=%d\r\n", t3_status, (int)T4_GetPitch01());
           step = 1;
           
         }
@@ -238,6 +246,7 @@ bool stop_flag = false; //停止标志
         printf("1t completed. Starting 2t.\n");
         target_angle[0] = 0; target_angle[1] = 9000; target_angle[2] = 1200; target_angle[3] = 900;
         T3_set_target(target_angle, 2000, 2); //2秒，S形曲线
+        printf("T3 Status: 0x%02X, pitch=%d\r\n", t3_status, (int)T4_GetPitch01());
         step = 2;
           
       }else if (step == 2){
